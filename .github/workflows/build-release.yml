@@ -1,0 +1,57 @@
+name: build-release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Build win-x64
+        run: npx pkg . --targets node22-win-x64 --output dist/OptionLab-win-x64.exe
+
+      - name: Build mac-x64
+        run: npx pkg . --targets node22-macos-x64 --output dist/OptionLab-mac-x64
+
+      - name: Build mac-arm64
+        run: npx pkg . --targets node22-macos-arm64 --output dist/OptionLab-mac-arm64
+
+      - name: Build linux-x64
+        run: npx pkg . --targets node22-linux-x64 --output dist/OptionLab-linux-x64
+
+      - name: List artifacts
+        run: ls -lh dist/
+
+      - name: Upload to Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/OptionLab-win-x64.exe
+            dist/OptionLab-mac-x64
+            dist/OptionLab-mac-arm64
+            dist/OptionLab-linux-x64
+          generate_release_notes: true
+
+      - name: Upload as workflow artifact
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: optionlab-binaries
+          path: dist/OptionLab-*

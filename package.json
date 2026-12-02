@@ -1,0 +1,26 @@
+{
+  "name": "optionlab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OptionLab 期权波动率分析：新浪财经行情，Black-76 自算隐含波动率、偏度与蝶式结构",
+  "bin": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "build": "pkg . --targets node22-win-x64 --output dist/OptionLab.exe",
+    "build:mac": "pkg . --targets node22-macos-x64 --output dist/OptionLab-mac",
+    "build:linux": "pkg . --targets node22-linux-x64 --output dist/OptionLab-linux"
+  },
+  "pkg": {
+    "assets": [
+      "public/**/*",
+      "node_modules/iconv-lite/**/*"
+    ],
+    "outputPath": "dist"
+  },
+  "devDependencies": {
+    "@yao-pkg/pkg": "^6.26.1"
+  },
+  "dependencies": {
+    "iconv-lite": "^0.7.3"
+  }
+}

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OptionLab · 期权波动率分析</title>
+  <link rel="stylesheet" href="/style.css" />
+  <script src="/vendor/echarts.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">OptionLab</div>
+    <nav class="main-nav" id="mainNav">
+      <button class="nav-tab active" data-mode="all" type="button">全部品种</button>
+      <button class="nav-tab" data-mode="group" type="button">板块</button>
+      <button class="nav-tab" data-mode="exchange" type="button">交易所</button>
+    </nav>
+  </header>
+
+  <div class="subbar">
+    <div class="sub-left">
+      <div class="product-picker">
+        <button id="productBtn" class="product-btn" type="button"><span id="productBtnLabel">选择品种</span><span class="caret">▾</span></button>
+        <div id="productMenu" class="product-menu hidden">
+          <div class="pm-search">
+            <span class="pm-search-icon">⌕</span>
+            <input id="pmSearch" type="text" placeholder="搜索 品种 / 拼音 / code" autocomplete="off" spellcheck="false" />
+            <button id="pmClear" class="pm-clear hidden" type="button">✕</button>
+          </div>
+          <div id="pmChips" class="pm-chips"></div>
+          <div id="pmList" class="pm-list"></div>
+        </div>
+      </div>
+    </div>
+    <div class="sub-right">
+      <button id="refreshBtn" class="text-btn" type="button">刷新状态：自动刷新，<span id="countdown">60</span> 秒后刷新 ↻</button>
+      <label class="switch-label"><input id="historyToggle" type="checkbox" /> 叠加历史隐波</label>
+      <button id="helpBtn" class="text-btn" type="button">ⓘ 功能说明</button>
+    </div>
+  </div>
+
+  <div class="status-line" id="statusLine">数据加载中…</div>
+
+  <div class="workspace">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <button id="sidebarToggle" class="sidebar-toggle" type="button" title="隐藏左侧栏，主图区自动变宽">‹ 隐藏侧栏</button>
+      </div>
+      <section class="side-card">
+        <div class="side-title"><span id="futuresTitle">期货</span><span class="info" data-tip="futures">ⓘ</span></div>
+        <div id="futuresTable" class="side-table"></div>
+        <div id="futuresChart" class="mini-chart"></div>
+      </section>
+      <section class="side-card">
+        <div class="side-title"><span>平值隐波</span><span class="info" data-tip="atm">ⓘ</span></div>
+        <div id="atmTable" class="side-table"></div>
+        <div id="atmChart" class="mini-chart"></div>
+      </section>
+      <section class="side-card">
+        <div class="side-title"><span>偏度</span><span class="info" data-tip="skew">ⓘ</span></div>
+        <div id="skewTable" class="side-table"></div>
+        <div id="skewChart" class="mini-chart"></div>
+      </section>
+      <section class="side-card">
+        <div class="side-title"><span>蝶式 BF25</span><span class="info" data-tip="bf">ⓘ</span></div>
+        <div id="bfTable" class="side-table"></div>
+        <div id="bfChart" class="mini-chart"></div>
+      </section>
+      <section class="side-card side-note">
+        <div class="side-title"><span>说明</span></div>
+        <p>隐波、偏度、预期波动均按 Black-76 模型自行计算；实波为标的指数 22 日滚动历史波动率。</p>
+        <p>行情来源：新浪财经（期权链 / 标的 / 期货 / 历史日线）。</p>
+      </section>
+    </aside>
+
+    <main class="main">
+      <div class="main-tabs">
+        <button id="sideRestore" class="side-restore hidden" type="button" title="展开左侧栏">› 侧栏</button>
+        <button class="main-tab active" data-tab="overview" type="button">波动率总览</button>
+        <button class="main-tab" data-tab="quote" type="button">行情图表</button>
+        <button class="main-tab" data-tab="chain" type="button">T型报价</button>
+      </div>
+      <div id="overviewView" class="overview-view">
+        <div class="hero-row">
+          <section class="hero-card">
+            <div class="hero-head">
+              <div class="hero-title"><span id="termTitle">25Δ Skew</span> 期限结构 <span class="info" data-tip="term">ⓘ</span></div>
+              <div class="pill-group" id="termBtns">
+                <button data-metric="skew" class="active" type="button">25Δ Skew</button>
+                <button data-metric="bf25" type="button">Butterfly</button>
+                <button data-metric="atmIv" type="button">ATM IV</button>
+              </div>
+            </div>
+            <div class="hero-sub" id="termSub"></div>
+            <div id="termChart" class="hero-chart"></div>
+          </section>
+
+          <section class="hero-card detail-card">
+            <div class="hero-head">
+              <div class="hero-title">选中到期详情</div>
+              <select id="detailMonth" class="detail-select"></select>
+            </div>
+            <div class="hero-sub" id="detailMeta"></div>
+            <div id="smileChart" class="smile-chart"></div>
+            <div class="struct-box">
+              <div class="struct-cap"><span>结构拆解</span><span id="structCap"></span></div>
+              <div class="struct-main">
+                <div class="sm-item">
+                  <div class="sm-label">25Δ Skew</div>
+                  <div class="sm-value" id="structSkew">--</div>
+                  <div class="sm-diff" id="structSkewDiff"></div>
+                </div>
+                <div class="sm-item">
+                  <div class="sm-label">Butterfly</div>
+                  <div class="sm-value" id="structBf">--</div>
+                  <div class="sm-diff" id="structBfDiff"></div>
+                </div>
+                <div class="sm-item">
+                  <div class="sm-label">RR Slope</div>
+                  <div class="sm-value" id="structSlope">--</div>
+                  <div class="sm-diff" id="structSlopeDiff"></div>
+                </div>
+              </div>
+              <div class="struct-wings">
+                <div class="wing">
+                  <div class="wing-label">25Δ Put IV</div>
+                  <div class="wing-value" id="structPut">--</div>
+                  <div class="wing-strike" id="structPutK"></div>
+                </div>
+                <div class="wing wing-mid">
+                  <div class="wing-label">ATM IV</div>
+                  <div class="wing-value" id="structAtm">--</div>
+                  <div class="wing-strike" id="structAtmK"></div>
+                </div>
+                <div class="wing">
+                  <div class="wing-label">25Δ Call IV</div>
+                  <div class="wing-value" id="structCall">--</div>
+                  <div class="wing-strike" id="structCallK"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <section class="hero-card">
+          <div class="hero-head">
+            <div class="hero-title">偏度矩阵</div>
+            <div class="hero-sub" style="margin:0">点击行可联动上方期限结构与微笑曲线</div>
+          </div>
+          <div id="skewMatrix" class="matrix-wrap"></div>
+        </section>
+
+        <div id="chartsView" class="cards-grid"></div>
+      </div>
+      <div id="quoteView" class="quote-view hidden">
+        <div class="quote-toolbar">
+          <label class="quote-select">合约 <select id="quoteMonth"></select></label>
+          <div class="pill-group" id="periodBtns">
+            <button data-period="5m" type="button">分时</button>
+            <button data-period="5d" type="button">5日</button>
+            <button data-period="daily" class="active" type="button">日线</button>
+          </div>
+          <div class="pill-group" id="typeBtns">
+            <button data-type="area" type="button">面积</button>
+            <button data-type="kline" class="active" type="button">K线</button>
+          </div>
+          <div class="overlay-toggles" id="overlayToggles">
+            <label class="active"><input type="checkbox" data-key="atmIv" checked /> <i style="background:#a259ff"></i>平值隐波</label>
+            <label><input type="checkbox" data-key="skew" /> <i style="background:#e0792c"></i>偏度</label>
+            <label><input type="checkbox" data-key="bf25" /> <i style="background:#d946a6"></i>蝶式</label>
+            <label><input type="checkbox" data-key="rv22" /> <i style="background:#16a06a"></i>实波</label>
+            <label><input type="checkbox" data-key="oi" /> <i style="background:#eab308"></i>持仓量</label>
+            <label><input type="checkbox" data-key="em" /> <i style="background:#2f8fd8"></i>预期波动</label>
+          </div>
+        </div>
+        <div class="quote-metrics" id="quoteMetrics"></div>
+        <div class="quote-chart" id="quoteChart"></div>
+        <div class="quote-note" id="quoteNote"></div>
+      </div>
+      <div id="chainView" class="chain-view hidden"></div>
+    </main>
+  </div>
+
+  <div id="tipBox" class="tip-box hidden"></div>
+
+  <dialog id="detailModal" class="detail-modal">
+    <div class="modal-head">
+      <div><strong id="modalTitle">合约详情</strong><span id="modalSub"></span></div>
+      <button id="modalClose" class="icon-btn" type="button">✕</button>
+    </div>
+    <div id="modalChart" class="modal-chart"></div>
+  </dialog>
+
+  <script src="/app.js"></script>
+</body>
+</html>

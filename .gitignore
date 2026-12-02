@@ -1,0 +1,23 @@
+# ---------- 依赖与构建产物 ----------
+node_modules/
+dist/
+*.log
+
+# ---------- 运行期缓存 ----------
+# data/ 存放 ETF 隐波按日归档（server.js 首次运行会自动 mkdir）
+data/
+
+# ---------- 调试期间产生的临时文件 ----------
+preview*.png
+snapshot-*.json
+snap-*.json
+quote-new.json
+test-snap.js
+openvlab-chain.png
+
+# ---------- 系统 / 编辑器 ----------
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
